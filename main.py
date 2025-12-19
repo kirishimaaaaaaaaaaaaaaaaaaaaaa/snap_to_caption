@@ -7,20 +7,15 @@ from colorama import init, Fore, Style
 
 init(autoreset=True)
 
-CAPTION_MODEL = "nlpconnect/vit-gpt2-image-captioning"
-TEXT_MODEL = "gpt2"
-
-def query_hf_api(api_url, files=None, payload=None):
-    headers = {
-        "Authorization": f"Bearer {HF_API_KEY}"
-    }
+def query_hf_api(api_url, payload=None, files=None):
+    headers = {"Authorization": f"Bearer {HF_API_KEY}"}
 
     try:
         response = requests.post(
             api_url,
             headers=headers,
-            files=files,
             json=payload,
+            files=files,
             params={"wait_for_model": "true"}
         )
 
@@ -34,14 +29,14 @@ def query_hf_api(api_url, files=None, payload=None):
         return None
 
 
-def get_basic_caption(image: Image.Image):
+def get_basic_caption(image, model="nlpconnect/vit-gpt2-image-captioning"):
     print(f"{Fore.YELLOW}🖼️ Generating basic caption...")
+
+    api_url = f"https://api-inference.huggingface.co/models/{model}"
 
     buffer = io.BytesIO()
     image.save(buffer, format="JPEG")
     buffer.seek(0)
-
-    api_url = f"https://api-inference.huggingface.co/models/{CAPTION_MODEL}"
 
     result = query_hf_api(
         api_url,
@@ -55,20 +50,13 @@ def get_basic_caption(image: Image.Image):
 
 
 def expand_caption(caption):
-    print(f"{Fore.YELLOW}📝 Expanding caption...")
-
-    prompt = f"Expand this image caption into a vivid 30-word description:\n{caption}"
-
-    api_url = f"https://api-inference.huggingface.co/models/{TEXT_MODEL}"
+    api_url = "https://api-inference.huggingface.co/models/gpt2"
 
     result = query_hf_api(
         api_url,
         payload={
-            "inputs": prompt,
-            "parameters": {
-                "max_new_tokens": 40,
-                "temperature": 0.8
-            }
+            "inputs": f"Expand this image caption into a 30-word description:\n{caption}",
+            "parameters": {"max_new_tokens": 40}
         }
     )
 
@@ -79,25 +67,24 @@ def expand_caption(caption):
 
 
 def main():
-    image_path = input("📂 Enter image path: ").strip()
+    image_path = input("Enter image path: ").strip()
 
     if not os.path.exists(image_path):
-        print(f"{Fore.RED}❌ Image not found.")
+        print(f"{Fore.RED}❌ Image not found")
         return
 
     image = Image.open(image_path).convert("RGB")
 
     caption = get_basic_caption(image)
-    print(f"{Fore.GREEN}✅ Basic Caption:")
-    print(f"{Style.BRIGHT}{caption}")
+    print(f"{Fore.GREEN}✅ Caption:")
+    print(caption)
 
-    choice = input("\n🔁 Expand to longer description? (y/n): ").lower()
-
-    if choice == "y":
-        expanded = expand_caption(caption)
-        print(f"\n{Fore.CYAN}✨ Expanded Description:")
-        print(f"{Style.BRIGHT}{expanded}")
+    if input("Expand? (y/n): ").lower() == "y":
+        long_caption = expand_caption(caption)
+        print(f"{Fore.CYAN}✨ Expanded:")
+        print(long_caption)
 
 
 if __name__ == "__main__":
     main()
+
